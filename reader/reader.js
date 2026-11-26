@@ -161,9 +161,11 @@ async function updateLPDisplay() {
         console.error("Error fetching LP:", e);
     }
 }
+let incorrect = [];
 let sessionCategoryUpdates = [];
 const submitBtn = document.getElementById('submit-answer-btn');
-
+let dict = {};
+let dict2 = {};
 submitBtn.addEventListener('click', async () => {
     if (!selectedOptionText) {
         alert("Please select an answer first.");
@@ -175,17 +177,22 @@ submitBtn.addEventListener('click', async () => {
 
     const qData = currentStoryData.questions[currentQuestionIndex];
     const isCorrect = (selectedOptionText === qData.correct_answer);
-    
+    dict2[qData.category]=(dict2[qData.category]||0)+1  
     if (isCorrect) userScore++;
-
+    else{
+        //incorrect[0]=question # incorrect[1]=question incorrect[2]=correct ans 
+        incorrect.push([currentQuestionIndex+1,qData.text,qData.correct_answer])
+        dict[qData.category]=(dict[qData.category]||0)+1        
+    }
     // 2. TRACK CATEGORY LOCALLY INSTEAD OF FETCHING DATABASE
     if (currentUser && qData.category) {
         sessionCategoryUpdates.push({
             category: qData.category,
             isCorrect: isCorrect
         });
+   
     }
-
+    
     if (currentQuestionIndex < currentStoryData.questions.length - 1) {
         currentQuestionIndex++;
         renderQuestion(currentQuestionIndex);
@@ -197,7 +204,18 @@ submitBtn.addEventListener('click', async () => {
         document.getElementById('quiz-section').classList.add('hidden');
         document.getElementById('final-score-screen').classList.remove('hidden');
         document.getElementById('final-score-text').innerText = `${userScore} / ${currentStoryData.questions.length}`;
-        
+        document.getElementById('story-title').innerText = "Overview"
+        document.getElementById('story-difficulty').innerText=''
+        //key==topic dict1[key] = wrong dict2[key] = tot
+        console.log(dict2,dict)
+        document.getElementById('topics').innerText=Object.keys(dict2).map((key)=>`
+            ${key}: ${dict2[key]-(dict[key]||0)}/${dict2[key]}
+        `).join("")
+        document.getElementById('story-content').innerHTML = incorrect.map((item)=>`
+            <strong>Question:</strong> ${item[0]}<br>
+            <strong>Question:</strong> ${item[1]}<br>
+            <strong>Correct answer:</strong> ${item[2]}
+        `).join("<br><br>")
         if (currentUser) {
             try {
                 const userRef = doc(db, "users", currentUser.uid);
