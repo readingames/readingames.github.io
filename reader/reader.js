@@ -739,5 +739,5 @@ function showToast(msg) {
     setTimeout(() => toast.classList.add('hidden'), 3000);
 }
 
-document.getElementById('back-btn').addEventListener('click', () => window.location.href = '/public/loggedin/');
-document.getElementById('return-home-btn').addEventListener('click', () => window.location.href = '/public/loggedin/');
+document.getElementById('back-btn').addEventListener('click', () => window.location.href = '/loggedin/');
+document.getElementById('return-home-btn').addEventListener('click', () => window.location.href = '/loggedin/');
