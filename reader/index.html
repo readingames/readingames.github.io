@@ -41,13 +41,13 @@
     <div id="loggedin">
         <nav>
             <ul>
-                <li class="nav-item"><a href="/loggedin/"><img src="ReadinGames.png" alt="Home Page button"></a></li>
-                <li class="nav-item"><a href="/loggedin/practice">Practice</a></li>
-                <li class="nav-item"><a href="/loggedin/games">Games</a></li>
-                <li class="nav-item"><a href="/loggedin/shop">Shop</a></li>
-                <li class="nav-item"><a href="/loggedin/favourites">Exercise</a></li>
-                <li class="nav-item"><a href="/loggedin/submit">Submit</a></li>
-                <li class="nav-item"><a href="/loggedin/profile"><img src="defaultpfp.png" alt="Profile Picture" id="profileimg">Profile</a></li>
+                <li class="nav-item"><a href="/public/loggedin/"><img src="ReadinGames.png" alt="Home Page button"></a></li>
+                <li class="nav-item"><a href="/public/loggedin/practice">Practice</a></li>
+                <li class="nav-item"><a href="/public/loggedin/games">Games</a></li>
+                <li class="nav-item"><a href="/public/loggedin/shop">Shop</a></li>
+                <li class="nav-item"><a href="/public/loggedin/favourites">Exercise</a></li>
+                <li class="nav-item"><a href="/public/loggedin/submit">Submit</a></li>
+                <li class="nav-item"><a href="/public/loggedin/profile"><img src="defaultpfp.png" alt="Profile Picture" id="profileimg">Profile</a></li>
             </ul>
         </nav>
         
@@ -93,14 +93,66 @@
                 </div>
 
                 <!-- Final Score View -->
-                <div id="final-score-screen" class="hidden">
-                    <h1>Assessment Complete!</h1>
-                    <p>Your Score: <span id="final-score-text">0/0</span></p>
-                    <div id="topics">
-                        
+                <section id="final-score-screen" class="results-screen hidden">
+
+                    <!-- Header and score -->
+                    <header class="results-header">
+                        <div class="results-title">
+                            <span class="results-eyebrow">READINGAMES / RESULTS</span>
+                            <h1 id="story-title">Assessment Complete!</h1>
+                            <p id="story-difficulty" class="results-difficulty"></p>
+                            <p class="results-subtitle">
+                                Here's how you performed. Review your mistakes to improve!
+                            </p>
+                        </div>
+
+                        <div class="score-card">
+                            <span class="score-label">YOUR SCORE</span>
+                            <strong id="final-score-text">0 / 7</strong>
+                            <span id="score-percent">0% accuracy</span>
+                        </div>
+                    </header>
+
+                    <!-- Main results layout -->
+                    <div class="results-layout">
+
+                        <!-- Question review -->
+                        <main class="review-panel">
+                            <div class="panel-heading">
+                                <div>
+                                    <h2>Review your answers</h2>
+                                    <p>Understand what you got wrong.</p>
+                                </div>
+
+                                <span id="review-count" class="review-count">
+                                    0 incorrect
+                                </span>
+                            </div>
+
+                            <div id="story-content" class="question-review-list">
+                            </div>
+                        </main>
+
+                        <!-- Topic breakdown -->
+                        <aside class="topics-panel">
+                            <div class="panel-heading">
+                                <div>
+                                    <h2>Skill breakdown</h2>
+                                    <p>Your performance by category.</p>
+                                </div>
+                            </div>
+
+                            <div id="topics" class="topic-list"></div>
+                        </aside>
+
                     </div>
-                    <button id="return-home-btn">Return to Menu</button>
-                </div>
+
+                    <!-- Keep your existing Return to Menu button here -->
+                    <div class="results-footer">
+                        <!-- Move your existing button here without changing its onclick handler -->
+                    </div>
+
+                </section>
 
                 <div class="toolbox-container">
                     <button class="toolbox-toggle" id="toolbox-btn" aria-label="Toggle Tool Box">Tools ▾</button>

@@ -141,13 +141,13 @@ const difficultyMap = {
 async function updateLPDisplay() {
     if (!currentUser) return;
 
-    // 1. Optimistic Cache Load
+    //Optimistic Cache Load
     const cachedLP = localStorage.getItem(`LP_${currentUser.uid}`);
     if (cachedLP !== null) {
         document.getElementById('LP').innerText = `${cachedLP} LP`;
     }
 
-    // 2. Background Database Fetch
+    //Background Database Fetch
     try {
         const userRef = doc(db, "users", currentUser.uid);
         const userSnap = await getDoc(userRef);
@@ -172,7 +172,7 @@ submitBtn.addEventListener('click', async () => {
         return;
     }
 
-    // 1. INSTANTLY DISABLE BUTTON TO PREVENT SPAM CLICKING
+    // INSTANTLY DISABLE BUTTON TO PREVENT spam click
     submitBtn.disabled = true;
 
     const qData = currentStoryData.questions[currentQuestionIndex];
@@ -180,11 +180,11 @@ submitBtn.addEventListener('click', async () => {
     dict2[qData.category]=(dict2[qData.category]||0)+1  
     if (isCorrect) userScore++;
     else{
-        //incorrect[0]=question # incorrect[1]=question incorrect[2]=correct ans 
-        incorrect.push([currentQuestionIndex+1,qData.text,qData.correct_answer])
+        //incorrect[0]=question# incorrect[1]=question incorrect[2]=correct-ans incorrect[3]explain incorrect[4] = passage-evidence incorrect[5]=selected answer incorrect[6]=category
+        incorrect.push([currentQuestionIndex+1,qData.text,qData.correct_answer,(qData.explanation||"Explanations are not avaliable for this story."),(qData.evidence||"Evidence is not avaliable for this story.")])
         dict[qData.category]=(dict[qData.category]||0)+1        
     }
-    // 2. TRACK CATEGORY LOCALLY INSTEAD OF FETCHING DATABASE
+    //TRACK CATEGORY LOCALLY INSTEAD OF FETCHING DATABASE
     if (currentUser && qData.category) {
         sessionCategoryUpdates.push({
             category: qData.category,
@@ -196,114 +196,225 @@ submitBtn.addEventListener('click', async () => {
     if (currentQuestionIndex < currentStoryData.questions.length - 1) {
         currentQuestionIndex++;
         renderQuestion(currentQuestionIndex);
-        
-        // 3. RE-ENABLE BUTTON ONCE NEXT QUESTION IS RENDERED
         submitBtn.disabled = false; 
     } else {
-        document.getElementById('progress-bar').style.width = `100%`;
+        document.getElementById('progress-bar').style.width = '100%';
         document.getElementById('quiz-section').classList.add('hidden');
         document.getElementById('final-score-screen').classList.remove('hidden');
-        document.getElementById('final-score-text').innerText = `${userScore} / ${currentStoryData.questions.length}`;
-        document.getElementById('story-title').innerText = "Overview"
-        document.getElementById('story-difficulty').innerText=''
-        //key==topic dict1[key] = wrong dict2[key] = tot
-        console.log(dict2,dict)
-        document.getElementById('topics').innerText=Object.keys(dict2).map((key)=>`
-            ${key}: ${dict2[key]-(dict[key]||0)}/${dict2[key]}
-        `).join("")
-        document.getElementById('story-content').innerHTML = incorrect.map((item)=>`
-            <strong>Question:</strong> ${item[0]}<br>
-            <strong>Question:</strong> ${item[1]}<br>
-            <strong>Correct answer:</strong> ${item[2]}
-        `).join("<br><br>")
+
+        const total = currentStoryData.questions.length;
+        const percentage = total ? Math.round(userScore / total * 100) : 0;
+
+        document.getElementById('final-score-text').innerText = `${userScore} / ${total}`;
+        document.getElementById('story-title').innerText = 'Overview';
+        document.getElementById('story-difficulty').innerText = '';
+
+        const percentEl = document.getElementById('score-percent');
+        if (percentEl) percentEl.innerText = `${percentage}% accuracy`;
+
+        const reviewCount = document.getElementById('review-count');
+        if (reviewCount) reviewCount.innerText = `${incorrect.length} incorrect`;
+
+        // Topic breakdown
+        const topics = document.getElementById('topics');
+        topics.replaceChildren();
+
+        Object.keys(dict2).forEach(key => {
+            const correct = dict2[key] - (dict[key] || 0);
+            const accuracy = dict2[key] ? correct / dict2[key] * 100 : 0;
+
+            const item = document.createElement('div');
+            item.className = 'topic-item';
+
+            const heading = document.createElement('div');
+            heading.className = 'topic-heading';
+
+            const name = document.createElement('span');
+            name.innerText = key;
+
+            const score = document.createElement('strong');
+            score.innerText = `${correct}/${dict2[key]}`;
+
+            heading.append(name, score);
+
+            const track = document.createElement('div');
+            track.className = 'topic-progress-track';
+
+            const fill = document.createElement('div');
+            fill.className = 'topic-progress-fill';
+            fill.style.width = `${accuracy}%`;
+
+            if (accuracy < 50) fill.classList.add('needs-work');
+
+            track.appendChild(fill);
+            item.append(heading, track);
+            topics.appendChild(item);
+        });
+
+        // Question review
+        const review = document.getElementById('story-content');
+        review.replaceChildren();
+
+        if (incorrect.length === 0) {
+            const success = document.createElement('div');
+            success.className = 'review-empty';
+            success.innerHTML = '<div class="success-icon">✓</div><h3>Perfect score!</h3><p>You answered every question correctly. Keep it up!</p>';
+            review.appendChild(success);
+        } else {
+            incorrect.forEach(item => {
+                const [number, questionText, answer, explanation, evidence, selectedAnswer] = item;
+
+                const questionData = currentStoryData.questions.find(q => q.text === questionText);
+                const card = document.createElement('article');
+                card.className = 'review-card';
+
+                const header = document.createElement('div');
+                header.className = 'review-card-header';
+
+                const label = document.createElement('span');
+                label.className = 'review-question-label';
+                label.innerText = questionData?.category || `Question ${number}`;
+                const status = document.createElement('span');
+                status.className = 'answer-status incorrect-status';
+                status.innerText = ' Incorrect';
+                status.style.color = 'red';
+                header.append(label, status);
+
+                const prompt = document.createElement('h3');
+                prompt.className = 'review-question';
+                prompt.innerText = questionText;
+
+                card.append(header, prompt);
+
+                if (selectedAnswer) {
+                    const yourAnswer = document.createElement('div');
+                    yourAnswer.className = 'answer-box your-answer';
+                    yourAnswer.innerHTML = '<span>YOUR ANSWER</span>';
+
+                    const value = document.createElement('p');
+                    value.innerText = selectedAnswer;
+                    yourAnswer.appendChild(value);
+                    card.appendChild(yourAnswer);
+                }
+
+                const correct = document.createElement('div');
+                correct.className = 'answer-box correct-answer';
+                correct.innerHTML = '<span>CORRECT ANSWER</span>';
+
+                const correctValue = document.createElement('p');
+                correctValue.innerText = answer;
+                correct.appendChild(correctValue);
+                card.appendChild(correct);
+
+                if (explanation) {
+                    const section = document.createElement('div');
+                    section.className = 'review-explanation';
+
+                    const title = document.createElement('h4');
+                    title.innerText = 'Why is this correct?';
+
+                    const text = document.createElement('p');
+                    text.innerText = explanation;
+
+                    section.append(title, text);
+                    card.appendChild(section);
+                }
+
+                if (evidence) {
+                    const section = document.createElement('div');
+                    section.className = 'review-evidence';
+
+                    const title = document.createElement('h4');
+                    title.innerText = 'Passage evidence';
+
+                    const quote = document.createElement('blockquote');
+                    quote.innerText = evidence;
+
+                    section.append(title, quote);
+                    card.appendChild(section);
+                }
+                card.appendChild(document.createElement('br'));
+                card.appendChild(document.createElement('br'));
+                card.appendChild(document.createElement('br'));
+                review.appendChild(card);
+            });
+        }
+
+        // Save user progress
         if (currentUser) {
             try {
                 const userRef = doc(db, "users", currentUser.uid);
                 const userSnap = await getDoc(userRef);
-                
+
                 if (userSnap.exists()) {
                     let userData = userSnap.data();
-                    
-                    let readingHistory = userData.readingHistory || {}; 
+                    let readingHistory = userData.readingHistory || {};
                     let achievements = userData.achievements || [];
                     let points = userData.LP || 0;
                     let grade = userData.grade || 0;
                     let streak = userData.streak || 0;
                     let lastLoginStr = userData.lastLogin || null;
-                    
-                    // Grab the user's existing categories
-                    let userCategories = userData.category || []; 
+                    let userCategories = userData.category || [];
 
                     const params = new URLSearchParams(window.location.search);
                     const storyId = params.get('id');
 
-                    // 1. Add storyid to readings
                     if (storyId) {
-                        if (readingHistory[storyId]) {
-                            readingHistory[storyId] += 1;
-                        } else {
-                            readingHistory[storyId] = 1;
-                        }
+                        readingHistory[storyId] = (readingHistory[storyId] || 0) + 1;
                     }
 
-                    // 2. Add LP (ONLY if > 50%)
-                    const scorePercentage = userScore / currentStoryData.questions.length;
+                    const scorePercentage = userScore / total;
+
                     if (scorePercentage > 0.5) {
                         const difficulty = currentStoryData.difficulty || "Easy";
-                        const diffMultiplier = difficultyMap[difficulty] || 1; 
+                        const diffMultiplier = difficultyMap[difficulty] || 1;
                         const pointsEarned = (diffMultiplier * 5) + (grade * 10);
                         points += pointsEarned;
-                        
                         showLPAnimation(pointsEarned);
                     }
 
-                    // 3. Check daily streak
                     const todayDate = new Date();
-                    const todayStr = todayDate.toDateString(); 
+                    const todayStr = todayDate.toDateString();
                     let oldStreak = streak;
-                    
+
                     if (lastLoginStr !== todayStr) {
                         if (lastLoginStr) {
                             const lastLoginDate = new Date(lastLoginStr);
-                            todayDate.setHours(0,0,0,0);
-                            lastLoginDate.setHours(0,0,0,0);
-                            
+                            todayDate.setHours(0, 0, 0, 0);
+                            lastLoginDate.setHours(0, 0, 0, 0);
+
                             const diffTime = todayDate - lastLoginDate;
                             const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
-                            
-                            if (diffDays === 1) {
-                                streak += 1;
-                            } else if (diffDays > 1) {
-                                streak = 1;
-                            }
+
+                            if (diffDays === 1) streak++;
+                            else if (diffDays > 1) streak = 1;
                         } else {
-                            streak = 1; 
+                            streak = 1;
                         }
                     }
 
                     if (streak > oldStreak) {
-                        setTimeout(() => showStreakAnimation(streak), 500); 
+                        setTimeout(() => showStreakAnimation(streak), 500);
                     }
 
-                    // 4. Check achievements
                     const totalReadings = Object.values(readingHistory).reduce((sum, count) => sum + count, 0);
+
                     if (totalReadings >= 1 && !achievements.includes("one")) achievements.push("one");
                     if (totalReadings >= 5 && !achievements.includes("five")) achievements.push("five");
                     if (totalReadings >= 10 && !achievements.includes("ten")) achievements.push("ten");
                     if (totalReadings >= 20 && !achievements.includes("twenty")) achievements.push("twenty");
                     if (totalReadings >= 50 && !achievements.includes("fifty")) achievements.push("fifty");
 
-                    // 5. BATCH PROCESS ALL CATEGORIES
                     sessionCategoryUpdates.forEach(update => {
                         let foundIndex = -1;
                         let right = 0, wrong = 0;
-                        
+
                         for (let i = 0; i < userCategories.length; i++) {
                             const parts = userCategories[i].split('-');
                             const w = parseInt(parts.pop());
                             const r = parseInt(parts.pop());
                             const name = parts.join('-');
-                            
+
                             if (name === update.category) {
                                 foundIndex = i;
                                 right = r;
@@ -311,37 +422,33 @@ submitBtn.addEventListener('click', async () => {
                                 break;
                             }
                         }
-                        
-                        if (update.isCorrect) right++; else wrong++;
+
+                        if (update.isCorrect) right++;
+                        else wrong++;
+
                         const newString = `${update.category}-${right}-${wrong}`;
-                        
-                        if (foundIndex > -1) {
-                            userCategories[foundIndex] = newString;
-                        } else {
-                            userCategories.push(newString);
-                        }
+
+                        if (foundIndex > -1) userCategories[foundIndex] = newString;
+                        else userCategories.push(newString);
                     });
 
-                    // 6. Push ALL updates in a SINGLE network call
-                    await setDoc(userRef, { 
-                        readingHistory: readingHistory,
+                    await setDoc(userRef, {
+                        readingHistory,
                         LP: points,
-                        streak: streak,
+                        streak,
                         lastLogin: todayStr,
-                        achievements: achievements,
-                        category: userCategories // Included batch categories here!
+                        achievements,
+                        category: userCategories
                     }, { merge: true });
-                    
+
                     document.getElementById('LP').innerText = `${points} LP`;
 
                     localStorage.setItem(`LP_${currentUser.uid}`, points);
                     localStorage.setItem(`streak_${currentUser.uid}`, streak);
-                    
                 }
             } catch (error) {
                 console.error("Error updating user stats:", error);
             } finally {
-                // Ensure button is usable again if they navigate back
                 submitBtn.disabled = false;
             }
         }
