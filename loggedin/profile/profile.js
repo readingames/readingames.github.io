@@ -48,8 +48,10 @@ if (item) {
         if (ele) {
             ele.classList.toggle('sidebar-hidden');
             ele.classList.toggle('sidebar');
+            
         }
     });
+    
 }
 
 onAuthStateChanged(auth, async (user) => {
@@ -210,6 +212,9 @@ function renderProfileUI(uid, data, isFromCache) {
                         skinCard.classList.add('equipped-skin');
 
                         document.getElementById('profile-img').src = skin.img;
+                        let ele = document.getElementById('skin');
+                        ele.classList.toggle('sidebar-hidden');
+                        ele.classList.toggle('sidebar');
                     } catch (err) {
                         console.error("Failed to equip skin:", err);
                     }
